@@ -50,3 +50,55 @@ CREATE TABLE contacts (
   phone       TEXT NOT NULL,
   email       TEXT
 );
+
+-- the main table: one row for each job
+CREATE TABLE requests (
+  id                SERIAL PRIMARY KEY,
+  reference         TEXT NOT NULL UNIQUE,
+  client_request_id TEXT NOT NULL UNIQUE,
+  payload_hash      TEXT NOT NULL,
+
+  customer_id       INT NOT NULL REFERENCES customers(id),
+  location_id       INT NOT NULL,
+  assignee_id       INT REFERENCES users(id),
+
+  category          TEXT NOT NULL
+    CHECK (category IN ('electrical','plumbing','hvac','network')),
+  title             TEXT NOT NULL,
+  description       TEXT NOT NULL,
+  priority          TEXT NOT NULL
+    CHECK (priority IN ('urgent','normal','low')),
+  status            TEXT NOT NULL DEFAULT 'New'
+    CHECK (status IN ('New','Triaged','Assigned','Resolved','Closed')),
+
+  resolution_notes  TEXT,
+  created_at        TIMESTAMPTZ NOT NULL,
+  due_at            TIMESTAMPTZ NOT NULL,
+  resolved_at       TIMESTAMPTZ,
+  closed_at         TIMESTAMPTZ,
+  version           INT NOT NULL DEFAULT 1,
+
+  -- rule 1: the location must belong to this customer
+  FOREIGN KEY (location_id, customer_id)
+    REFERENCES service_locations(id, customer_id),
+
+  -- rule 2: no resolving or closing without notes
+  CHECK (status NOT IN ('Resolved','Closed')
+    OR length(trim(coalesce(resolution_notes, ''))) > 0)
+);
+
+-- makes the queue fast
+CREATE INDEX requests_queue_idx ON requests(status, priority, due_at);
+
+-- history: we only add rows here, never change them
+CREATE TABLE request_events (
+  id          SERIAL PRIMARY KEY,
+  request_id  INT NOT NULL REFERENCES requests(id),
+  actor_id    INT NOT NULL REFERENCES users(id),
+  type        TEXT NOT NULL,
+  from_status TEXT,
+  to_status   TEXT,
+  note        TEXT,
+  details     JSONB,
+  created_at  TIMESTAMPTZ NOT NULL
+);
