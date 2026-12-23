@@ -6,7 +6,7 @@ const app = express();
 app.use(cors());          // lets the React app call this server
 app.use(express.json());  // reads JSON bodies
 
-// our routes will go here
+app.use('/auth', require('./routes/auth'));
 
 // no route matched
 app.use(() => {
