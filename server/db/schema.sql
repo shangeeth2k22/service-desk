@@ -32,3 +32,21 @@ CREATE TABLE customers (
 -- makes searching for duplicates fast
 CREATE INDEX customers_email_idx ON customers(email);
 CREATE INDEX customers_phone_idx ON customers(phone);
+
+-- one customer can have many addresses
+CREATE TABLE service_locations (
+  id          SERIAL PRIMARY KEY,
+  customer_id INT NOT NULL REFERENCES customers(id),
+  label       TEXT NOT NULL,
+  address     TEXT NOT NULL,
+  UNIQUE (id, customer_id)
+);
+
+-- the person to meet at an address
+CREATE TABLE contacts (
+  id          SERIAL PRIMARY KEY,
+  location_id INT NOT NULL REFERENCES service_locations(id),
+  name        TEXT NOT NULL,
+  phone       TEXT NOT NULL,
+  email       TEXT
+);
