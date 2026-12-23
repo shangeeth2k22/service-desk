@@ -1,0 +1,17 @@
+const express = require('express');
+const cors = require('cors');
+const { ApiError, errorHandler } = require('./errors');
+
+const app = express();
+app.use(cors());          // lets the React app call this server
+app.use(express.json());  // reads JSON bodies
+
+// our routes will go here
+
+// no route matched
+app.use(() => {
+  throw new ApiError(404, 'NOT_FOUND', 'Page not found');
+});
+app.use(errorHandler);    // must be last
+
+module.exports = app;
