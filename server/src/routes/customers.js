@@ -1,6 +1,6 @@
 const express = require('express');
 const { z } = require('zod');
-const { pool } = require('../db');
+const { pool, tx } = require('../db');
 const { ApiError } = require('../errors');
 const { requireAuth, requireRole } = require('../auth');
 
@@ -50,6 +50,82 @@ router.get('/', requireRole('intake', 'coordinator'), async (req, res) => {
      WHERE name ILIKE $1 OR reference ILIKE $1 OR phone ILIKE $1 OR email ILIKE $1
      ORDER BY name`, [search]);
   res.json(result.rows);
+});
+
+const locationSchema = z.object({
+  label: z.string().trim().min(1),
+  address: z.string().trim().min(1),
+  contact: z.object({
+    name: z.string().trim().min(1),
+    phone: z.string().transform(cleanPhone)
+      .pipe(z.string().regex(/^\+\d{9,15}$/, 'Invalid phone number')),
+    email: z.string().trim().toLowerCase().pipe(z.email()).optional(),
+  }),
+});
+
+// get one customer, or reply 404
+async function findCustomer(id) {
+  const number = z.coerce.number().int().positive().safeParse(id);
+  const result = number.success
+    ? await pool.query('SELECT * FROM customers WHERE id = $1', [number.data])
+    : null;
+  if (!result?.rows[0]) {
+    throw new ApiError(404, 'NOT_FOUND', 'Customer not found');
+  }
+  return result.rows[0];
+}
+
+router.get('/:id', requireRole('intake', 'coordinator'), async (req, res) => {
+  const customer = await findCustomer(req.params.id);
+
+  const locations = await pool.query(
+    'SELECT * FROM service_locations WHERE customer_id = $1 ORDER BY id',
+    [customer.id]);
+  const contacts = await pool.query(
+    `SELECT c.* FROM contacts c
+     JOIN service_locations l ON l.id = c.location_id
+     WHERE l.customer_id = $1 ORDER BY c.id`, [customer.id]);
+
+  res.json({
+    ...customer,
+    locations: locations.rows.map((location) => ({
+      ...location,
+      contacts: contacts.rows.filter((c) => c.location_id === location.id),
+    })),
+  });
+});
+
+router.post('/:id/locations', requireRole('intake'), async (req, res) => {
+  const customer = await findCustomer(req.params.id);
+  if (customer.status !== 'active') {
+    throw new ApiError(422, 'CUSTOMER_UNAVAILABLE', 'Customer not found or inactive');
+  }
+  const data = locationSchema.parse(req.body || {});
+
+  // location and contact are saved together, or not at all
+  const location = await tx(async (client) => {
+    const added = await client.query(
+      `INSERT INTO service_locations (customer_id, label, address)
+       VALUES ($1, $2, $3) RETURNING *`,
+      [customer.id, data.label, data.address]);
+    const { name, phone, email } = data.contact;
+    const contact = await client.query(
+      `INSERT INTO contacts (location_id, name, phone, email)
+       VALUES ($1, $2, $3, $4) RETURNING *`,
+      [added.rows[0].id, name, phone, email]);
+    return { ...added.rows[0], contacts: contact.rows };
+  });
+
+  res.status(201).json(location);
+});
+
+// never removes the row, so service history is kept
+router.delete('/:id', requireRole('intake'), async (req, res) => {
+  const customer = await findCustomer(req.params.id);
+  const result = await pool.query(
+    "UPDATE customers SET status = 'inactive' WHERE id = $1 RETURNING *",
+    [customer.id]);
+  res.json(result.rows[0]);
 });
 
 module.exports = router;
