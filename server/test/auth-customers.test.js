@@ -9,43 +9,43 @@ before(async () => {
 });
 after(() => pool.end());
 
-test('login: right password gives a token and the role', async () => {
+test('T06 login: right password gives a token and the role', async () => {
   const res = await api.post('/auth/login').send({ username: 'coord', password: 'Demo@1234' });
   assert.equal(res.status, 200);
   assert.ok(res.body.token);
   assert.equal(res.body.user.role, 'coordinator');
 });
 
-test('login: wrong password is 401', async () => {
+test('T07 login: wrong password is 401', async () => {
   const res = await api.post('/auth/login').send({ username: 'coord', password: 'nope' });
   assert.equal(res.status, 401);
   assert.equal(res.body.error.code, 'BAD_CREDENTIALS');
 });
 
-test('auth: no token or a bad token is 401', async () => {
+test('T08 auth: no token or a bad token is 401', async () => {
   assert.equal((await api.get('/requests')).status, 401);
   assert.equal((await api.get('/requests').set('Authorization', 'Bearer abc')).status, 401);
 });
 
-test('roles: technician cannot see customers (403)', async () => {
+test('T09 roles: technician cannot see customers (403)', async () => {
   const res = await api.get('/customers').set('Authorization', t.tech1);
   assert.equal(res.status, 403);
   assert.equal(res.body.error.code, 'FORBIDDEN');
 });
 
-test('errors: bad JSON gives the standard error shape', async () => {
+test('T10 errors: bad JSON gives the standard error shape', async () => {
   const res = await api.post('/auth/login').set('Content-Type', 'application/json').send('{bad');
   assert.equal(res.status, 400);
   assert.equal(res.body.error.code, 'BAD_JSON');
 });
 
-test('technicians: list with skills for logged-in users', async () => {
+test('T11 technicians: list with skills for logged-in users', async () => {
   const res = await api.get('/technicians').set('Authorization', t.coord);
   assert.equal(res.status, 200);
   assert.deepEqual(res.body.map((x) => x.name), ['Kamal', 'Nimal', 'Saman']);
 });
 
-test('customers: create gives a reference and a clean phone', async () => {
+test('T12 customers: create gives a reference and a clean phone', async () => {
   const res = await api.post('/customers').set('Authorization', t.intake)
     .send({ name: 'Matara Mart', phone: '077-555 0101', email: 'Shop@Matara.example' });
   assert.equal(res.status, 201);
@@ -54,7 +54,7 @@ test('customers: create gives a reference and a clean phone', async () => {
   assert.equal(res.body.email, 'shop@matara.example');
 });
 
-test('customers: invalid input is 400 with field details', async () => {
+test('T13 customers: invalid input is 400 with field details', async () => {
   const res = await api.post('/customers').set('Authorization', t.intake)
     .send({ name: '', phone: 'abc', email: 'not-an-email' });
   assert.equal(res.status, 400);
@@ -62,7 +62,7 @@ test('customers: invalid input is 400 with field details', async () => {
   assert.deepEqual(res.body.error.details.map((d) => d.field).sort(), ['email', 'name', 'phone']);
 });
 
-test('customers: same phone or email warns (409), confirm saves', async () => {
+test('T14 customers: same phone or email warns (409), confirm saves', async () => {
   const body = { name: 'Lotus Two', phone: '0770000001', email: 'new@lotus.example' };
   const warn = await api.post('/customers').set('Authorization', t.intake).send(body);
   assert.equal(warn.status, 409);
@@ -74,13 +74,13 @@ test('customers: same phone or email warns (409), confirm saves', async () => {
   assert.equal(saved.status, 201);
 });
 
-test('customers: search by name, reference, phone or email', async () => {
+test('T15 customers: search by name, reference, phone or email', async () => {
   const res = await api.get('/customers?search=clinic').set('Authorization', t.coord);
   assert.equal(res.status, 200);
   assert.deepEqual(res.body.map((c) => c.name), ['Kandy Clinic']);
 });
 
-test('customers: detail shows locations with contacts; unknown id is 404', async () => {
+test('T16 customers: detail shows locations with contacts; unknown id is 404', async () => {
   const res = await api.get('/customers/1').set('Authorization', t.intake);
   assert.equal(res.status, 200);
   assert.equal(res.body.locations.length, 2);
@@ -89,14 +89,14 @@ test('customers: detail shows locations with contacts; unknown id is 404', async
   assert.equal((await api.get('/customers/abc').set('Authorization', t.intake)).status, 404);
 });
 
-test('customers: add a location with its contact', async () => {
+test('T17 customers: add a location with its contact', async () => {
   const res = await api.post('/customers/2/locations').set('Authorization', t.intake)
     .send({ label: 'Branch', address: '5 Hill Street, Kandy', contact: { name: 'Ruwan', phone: '0711234567' } });
   assert.equal(res.status, 201);
   assert.equal(res.body.contacts[0].phone, '+94711234567');
 });
 
-test('customers: make inactive keeps the row; no new requests for them', async () => {
+test('T18 customers: make inactive keeps the row; no new requests for them', async () => {
   const res = await api.delete('/customers/3').set('Authorization', t.intake);
   assert.equal(res.status, 200);
   assert.equal(res.body.status, 'inactive');

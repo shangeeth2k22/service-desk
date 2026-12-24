@@ -15,7 +15,7 @@ const historyCount = async (id) =>
 
 // ---------- create ----------
 
-test('create: 201 with reference, New status, due time from priority', async () => {
+test('T19 create: 201 with reference, New status, due time from priority', async () => {
   const res = await api.post('/requests').set('Authorization', t.intake).send(newRequest({ priority: 'urgent' }));
   assert.equal(res.status, 201);
   assert.match(res.body.reference, /^SR-2026-\d{6}$/);
@@ -26,7 +26,7 @@ test('create: 201 with reference, New status, due time from priority', async () 
   assert.equal(await historyCount(res.body.id), 1);
 });
 
-test('create: same clientRequestId and same details returns the same request (200)', async () => {
+test('T20 create: same clientRequestId and same details returns the same request (200)', async () => {
   const body = newRequest();
   const first = await api.post('/requests').set('Authorization', t.intake).send(body);
   const again = await api.post('/requests').set('Authorization', t.intake).send(body);
@@ -37,7 +37,7 @@ test('create: same clientRequestId and same details returns the same request (20
   assert.equal(n.rows[0].n, 1);
 });
 
-test('create: same clientRequestId with different details is 409', async () => {
+test('T21 create: same clientRequestId with different details is 409', async () => {
   const body = newRequest();
   await api.post('/requests').set('Authorization', t.intake).send(body);
   const res = await api.post('/requests').set('Authorization', t.intake).send({ ...body, priority: 'low' });
@@ -45,7 +45,7 @@ test('create: same clientRequestId with different details is 409', async () => {
   assert.equal(res.body.error.code, 'IDEMPOTENCY_CONFLICT');
 });
 
-test('create: two identical sends at the same time make one request', async () => {
+test('T22 create: two identical sends at the same time make one request', async () => {
   const body = newRequest();
   const [a, b] = await Promise.all([
     api.post('/requests').set('Authorization', t.intake).send(body),
@@ -55,27 +55,27 @@ test('create: two identical sends at the same time make one request', async () =
   assert.equal(a.body.id, b.body.id);
 });
 
-test('create: missing or invalid fields are 400', async () => {
+test('T23 create: missing or invalid fields are 400', async () => {
   const res = await api.post('/requests').set('Authorization', t.intake)
     .send(newRequest({ category: 'gardening', title: '' }));
   assert.equal(res.status, 400);
   assert.deepEqual(res.body.error.details.map((d) => d.field).sort(), ['category', 'title']);
 });
 
-test('create: location of another customer is 422', async () => {
+test('T24 create: location of another customer is 422', async () => {
   const res = await api.post('/requests').set('Authorization', t.intake).send(newRequest({ locationId: 3 }));
   assert.equal(res.status, 422);
   assert.equal(res.body.error.code, 'INVALID_LOCATION');
 });
 
-test('create: only intake may create (403)', async () => {
+test('T25 create: only intake may create (403)', async () => {
   const res = await api.post('/requests').set('Authorization', t.coord).send(newRequest());
   assert.equal(res.status, 403);
 });
 
 // ---------- queue ----------
 
-test('queue: overdue flag uses the strict rule (exactly due is not overdue)', async () => {
+test('T26 queue: overdue flag uses the strict rule (exactly due is not overdue)', async () => {
   const res = await api.get('/requests?pageSize=50').set('Authorization', t.coord);
   assert.equal(res.status, 200);
   const flags = Object.fromEntries(res.body.items.map((r) => [r.client_request_id, r.is_overdue]));
@@ -84,7 +84,7 @@ test('queue: overdue flag uses the strict rule (exactly due is not overdue)', as
   });
 });
 
-test('queue: overdue filter matches the flag, and changes as time passes', async () => {
+test('T27 queue: overdue filter matches the flag, and changes as time passes', async () => {
   let res = await api.get('/requests?overdue=true').set('Authorization', t.coord);
   assert.deepEqual(res.body.items.map((r) => r.client_request_id), ['seed-after-due']);
 
@@ -96,7 +96,7 @@ test('queue: overdue filter matches the flag, and changes as time passes', async
   assert.deepEqual(res.body.items.map((r) => r.client_request_id).sort(), ['seed-before-due', 'seed-closed']);
 });
 
-test('queue: filters by status, priority and search', async () => {
+test('T28 queue: filters by status, priority and search', async () => {
   let res = await api.get('/requests?status=Triaged').set('Authorization', t.coord);
   assert.deepEqual(res.body.items.map((r) => r.title), ['Water leak']);
   res = await api.get('/requests?priority=urgent').set('Authorization', t.coord);
@@ -109,7 +109,7 @@ test('queue: filters by status, priority and search', async () => {
   assert.equal(res.body.total, 1);
 });
 
-test('queue: paging with total; earliest deadline first, finished last', async () => {
+test('T29 queue: paging with total; earliest deadline first, finished last', async () => {
   const first = await api.get('/requests?page=1&pageSize=3').set('Authorization', t.coord);
   assert.equal(first.body.total, 4);
   assert.deepEqual(first.body.items.map((r) => r.title), ['Network down', 'Water leak', 'No power']);
@@ -119,7 +119,7 @@ test('queue: paging with total; earliest deadline first, finished last', async (
   assert.equal(bad.status, 400);
 });
 
-test('queue: status counts match the current filters', async () => {
+test('T30 queue: status counts match the current filters', async () => {
   const counts = async (url, who = t.coord) => {
     const res = await api.get(url).set('Authorization', who);
     const sum = Object.values(res.body.statusCounts).reduce((a, b) => a + b, 0);
@@ -140,7 +140,7 @@ test('queue: status counts match the current filters', async () => {
     { New: 0, Triaged: 0, Assigned: 1, Resolved: 0, Closed: 0 });
 });
 
-test('queue: a technician sees only their own requests', async () => {
+test('T31 queue: a technician sees only their own requests', async () => {
   const kamal = await api.get('/requests').set('Authorization', t.tech1);
   assert.deepEqual(kamal.body.items.map((r) => r.title), ['Network down']);
   const nimal = await api.get('/requests').set('Authorization', t.tech2);
@@ -149,7 +149,7 @@ test('queue: a technician sees only their own requests', async () => {
 
 // ---------- view ----------
 
-test('view: detail has customer, location and history in order', async () => {
+test('T32 view: detail has customer, location and history in order', async () => {
   const res = await api.get('/requests/4').set('Authorization', t.coord);
   assert.equal(res.status, 200);
   assert.equal(res.body.customer_name, 'Galle Bay Hotel');
@@ -157,7 +157,7 @@ test('view: detail has customer, location and history in order', async () => {
   assert.deepEqual(res.body.history.map((h) => h.to_status), ['New', 'Triaged', 'Assigned', 'Resolved', 'Closed']);
 });
 
-test("view: a technician gets 404 for someone else's request", async () => {
+test("T33 view: a technician gets 404 for someone else's request", async () => {
   assert.equal((await api.get('/requests/3').set('Authorization', t.tech1)).status, 200);
   assert.equal((await api.get('/requests/4').set('Authorization', t.tech1)).status, 404);
   assert.equal((await api.get('/requests/999').set('Authorization', t.coord)).status, 404);
@@ -165,7 +165,7 @@ test("view: a technician gets 404 for someone else's request", async () => {
 
 // ---------- correct ----------
 
-test('correct: intake fixes a New request; new priority moves the due time', async () => {
+test('T34 correct: intake fixes a New request; new priority moves the due time', async () => {
   const res = await api.patch('/requests/1').set('Authorization', t.intake)
     .send({ version: 1, title: 'No power in kitchen', priority: 'low' });
   assert.equal(res.status, 200);
@@ -180,7 +180,7 @@ test('correct: intake fixes a New request; new priority moves the due time', asy
   assert.deepEqual(last.details.title, { from: 'No power', to: 'No power in kitchen' });
 });
 
-test('correct: old version is 409 and changes nothing', async () => {
+test('T35 correct: old version is 409 and changes nothing', async () => {
   const res = await api.patch('/requests/2').set('Authorization', t.intake).send({ version: 7, title: 'x' });
   assert.equal(res.status, 409);
   assert.equal(res.body.error.code, 'VERSION_CONFLICT');
@@ -188,7 +188,7 @@ test('correct: old version is 409 and changes nothing', async () => {
   assert.equal(await historyCount(2), 2);
 });
 
-test('correct: only New or Triaged (422), only intake (403)', async () => {
+test('T36 correct: only New or Triaged (422), only intake (403)', async () => {
   const late = await api.patch('/requests/3').set('Authorization', t.intake).send({ version: 1, title: 'x' });
   assert.equal(late.status, 422);
   assert.equal(late.body.error.code, 'INVALID_STATE');
@@ -198,7 +198,7 @@ test('correct: only New or Triaged (422), only intake (403)', async () => {
 
 // ---------- lifecycle ----------
 
-test('lifecycle: full path with the right role at each step', async () => {
+test('T37 lifecycle: full path with the right role at each step', async () => {
   const created = await api.post('/requests').set('Authorization', t.intake).send(newRequest());
   const id = created.body.id;
   const move = (who, body) => api.patch(`/requests/${id}/status`).set('Authorization', t[who]).send(body);
@@ -217,7 +217,7 @@ test('lifecycle: full path with the right role at each step', async () => {
   assert.equal(await historyCount(id), 5);
 });
 
-test('lifecycle: wrong role for a step is 403', async () => {
+test('T38 lifecycle: wrong role for a step is 403', async () => {
   const cases = [
     ['coord', 1, { version: 1, status: 'Triaged' }],
     ['intake', 2, { version: 1, status: 'Assigned', assigneeId: 4 }],
@@ -230,13 +230,13 @@ test('lifecycle: wrong role for a step is 403', async () => {
   }
 });
 
-test('lifecycle: only the assigned technician can resolve', async () => {
+test('T39 lifecycle: only the assigned technician can resolve', async () => {
   const res = await api.patch('/requests/3/status').set('Authorization', t.tech2)
     .send({ version: 1, status: 'Resolved', notes: 'done' });
   assert.equal(res.status, 404);
 });
 
-test('lifecycle: skipping a step or reopening is 422', async () => {
+test('T40 lifecycle: skipping a step or reopening is 422', async () => {
   const skip = await api.patch('/requests/1/status').set('Authorization', t.coord)
     .send({ version: 1, status: 'Assigned', assigneeId: 3 });
   assert.equal(skip.status, 422);
@@ -249,7 +249,7 @@ test('lifecycle: skipping a step or reopening is 422', async () => {
   assert.equal(bad.status, 400);
 });
 
-test('lifecycle: technician must be active and have the category skill', async () => {
+test('T41 lifecycle: technician must be active and have the category skill', async () => {
   // request 2 is plumbing: Kamal (electrical, network) is not eligible
   const wrongSkill = await api.patch('/requests/2/status').set('Authorization', t.coord)
     .send({ version: 1, status: 'Assigned', assigneeId: 3 });
@@ -270,7 +270,7 @@ test('lifecycle: technician must be active and have the category skill', async (
   assert.equal(await historyCount(2), 2);
 });
 
-test('lifecycle: resolving needs notes', async () => {
+test('T42 lifecycle: resolving needs notes', async () => {
   for (const notes of [undefined, '', '   ']) {
     const res = await api.patch('/requests/3/status').set('Authorization', t.tech1)
       .send({ version: 1, status: 'Resolved', notes });
@@ -279,19 +279,19 @@ test('lifecycle: resolving needs notes', async () => {
   }
 });
 
-test('lifecycle: the database also refuses Resolved without notes', async () => {
+test('T43 lifecycle: the database also refuses Resolved without notes', async () => {
   await assert.rejects(
     pool.query("UPDATE requests SET status = 'Resolved' WHERE id = 3"),
     /check constraint/);
 });
 
-test('lifecycle: resolved request is no longer overdue', async () => {
+test('T44 lifecycle: resolved request is no longer overdue', async () => {
   const res = await api.patch('/requests/3/status').set('Authorization', t.tech1)
     .send({ version: 1, status: 'Resolved', notes: 'Router replaced' });
   assert.equal(res.body.is_overdue, false);
 });
 
-test('concurrency: two changes with the same version, only one wins', async () => {
+test('T45 concurrency: two changes with the same version, only one wins', async () => {
   const [a, b] = await Promise.all([
     api.patch('/requests/1/status').set('Authorization', t.intake).send({ version: 1, status: 'Triaged' }),
     api.patch('/requests/1').set('Authorization', t.intake).send({ version: 1, title: 'Changed' }),
@@ -302,7 +302,7 @@ test('concurrency: two changes with the same version, only one wins', async () =
 
 // ---------- reassign ----------
 
-test('reassign: coordinator moves an Assigned request to another eligible technician', async () => {
+test('T46 reassign: coordinator moves an Assigned request to another eligible technician', async () => {
   // request 3 is network, assigned to Kamal (3); Saman (5) also has network
   const res = await api.patch('/requests/3/status').set('Authorization', t.coord)
     .send({ version: 1, status: 'Assigned', assigneeId: 5 });
@@ -320,7 +320,7 @@ test('reassign: coordinator moves an Assigned request to another eligible techni
   assert.equal(detail.body.assignee_name, 'Saman');
 });
 
-test('reassign: the new technician gets the job, the old one loses it', async () => {
+test('T47 reassign: the new technician gets the job, the old one loses it', async () => {
   await api.patch('/requests/3/status').set('Authorization', t.coord)
     .send({ version: 1, status: 'Assigned', assigneeId: 5 });
   assert.equal((await api.get('/requests/3').set('Authorization', t.tech1)).status, 404);
@@ -332,7 +332,7 @@ test('reassign: the new technician gets the job, the old one loses it', async ()
   assert.equal(saman.status, 200);
 });
 
-test('reassign: refused for the same, an ineligible or an inactive technician', async () => {
+test('T48 reassign: refused for the same, an ineligible or an inactive technician', async () => {
   const same = await api.patch('/requests/3/status').set('Authorization', t.coord)
     .send({ version: 1, status: 'Assigned', assigneeId: 3 });
   assert.equal(same.status, 422);
@@ -350,7 +350,7 @@ test('reassign: refused for the same, an ineligible or an inactive technician', 
   assert.equal(await historyCount(3), 3);
 });
 
-test('reassign: old version is 409, other roles 403, not after Resolved', async () => {
+test('T49 reassign: old version is 409, other roles 403, not after Resolved', async () => {
   const stale = await api.patch('/requests/3/status').set('Authorization', t.coord)
     .send({ version: 9, status: 'Assigned', assigneeId: 5 });
   assert.equal(stale.status, 409);
@@ -367,14 +367,14 @@ test('reassign: old version is 409, other roles 403, not after Resolved', async 
 
 // ---------- progress notes ----------
 
-test('progress: assigned technician adds a note to the history', async () => {
+test('T50 progress: assigned technician adds a note to the history', async () => {
   const res = await api.post('/requests/3/progress').set('Authorization', t.tech1).send({ note: 'Waiting for a part' });
   assert.equal(res.status, 201);
   const detail = await api.get('/requests/3').set('Authorization', t.tech1);
   assert.equal(detail.body.history.at(-1).note, 'Waiting for a part');
 });
 
-test('progress: others, empty notes and other statuses are refused', async () => {
+test('T51 progress: others, empty notes and other statuses are refused', async () => {
   assert.equal((await api.post('/requests/3/progress').set('Authorization', t.tech2).send({ note: 'x' })).status, 404);
   assert.equal((await api.post('/requests/3/progress').set('Authorization', t.coord).send({ note: 'x' })).status, 403);
   assert.equal((await api.post('/requests/3/progress').set('Authorization', t.tech1).send({ note: ' ' })).status, 400);
@@ -383,7 +383,7 @@ test('progress: others, empty notes and other statuses are refused', async () =>
 
 // ---------- demo clock ----------
 
-test('demo clock: coordinator moves time; others cannot', async () => {
+test('T52 demo clock: coordinator moves time; others cannot', async () => {
   const later = new Date(NOW.getTime() + 2 * HOUR).toISOString();
   const denied = await api.put('/demo/clock').set('Authorization', t.intake).send({ now: later });
   assert.equal(denied.status, 403);
