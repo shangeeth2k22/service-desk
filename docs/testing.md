@@ -9,13 +9,13 @@
 - **Time:** the app clock is fixed at `2026-06-01T08:00:00Z` (see
   [server/test/helpers.js](../server/test/helpers.js)), so the SLA edges are exact.
 - **Command:** `cd server && npm test` (the database must be running: `npm run db:start`).
-- **IDs:** every automated test name starts with its ID (`T01` … `T52`), so each row below can
-  be found in [test-output.txt](test-output.txt). `M01` … `M10` are manual checks in the browser.
+- **IDs:** every automated test name starts with its ID (`T01` … `T53`), so each row below can
+  be found in [test-output.txt](test-output.txt). `M01` … `M11` are manual checks in the browser.
 
 ## Result
 
-Last run on Windows 11, Node 24.20.0, PostgreSQL 16.16: **52 automated tests, 52 passed,
-0 failed**, plus 10 manual browser checks, all passed. Full output: [test-output.txt](test-output.txt).
+Last run on Windows 11, Node 24.20.0, PostgreSQL 16.16: **53 automated tests, 53 passed,
+0 failed**, plus 11 manual browser checks, all passed. Full output: [test-output.txt](test-output.txt).
 
 ## Standard preconditions
 
@@ -100,6 +100,7 @@ has location 3, customer 3 has location 4.
 | T49 | S | reassign with version 9 (coord); as intake; Closed request 4 → Assigned | 409; 403; 422 INVALID_TRANSITION | 409; 403; 422 | Pass |
 | T50 | S, tech1 | `POST /requests/3/progress` "Waiting for a part" | 201; last history note is that text | 201, note saved | Pass |
 | T51 | S | progress note by tech2; by coord; blank note by tech1; on Closed request 4 by tech2 | 404; 403; 400; 422 | 404; 403; 400; 422 | Pass |
+| T53 | S, intake | `PATCH /requests/1` version 1, locationId 2 | 200, location 2; history keeps ids {from 1, to 2} and adds names Head office → Warehouse | as expected | Pass |
 | T52 | S, `DEMO_CLOCK=true` | intake `PUT /demo/clock`; coord sets +2 h; tech1 reads the clock | 403; 200 and 3 overdue requests; fixed true | 403; 200, 3 overdue; fixed true | Pass |
 
 ### Manual: web app in Microsoft Edge
@@ -119,6 +120,7 @@ screen showed.
 | M07 | coord, M06 done | Close request | Closed; history shows every step with who and when | Closed, 6 history rows | Pass |
 | M08 | coord, queue | demo clock +1 day | open requests show the Overdue badge | 3 Overdue badges | Pass |
 | M09 | coord, fresh seed | open request 3 (Kamal, network) and reassign | only other network technicians offered; history shows the change | only "Saman (network, plumbing)"; "reassigned from Kamal to Saman" | Pass |
+| M11 | intake, fresh seed | open request 1, choose location Warehouse in Correct details, save | only this customer's locations offered; history shows names, not ids | Head office and Warehouse offered; "corrected location from "Head office" to "Warehouse"" | Pass |
 | M10 | coord, fresh seed | open the queue, then request 4 (Closed) | status counts and Location column on the queue; resolved time and resolution time on the request page | New 1, Triaged 1, Assigned 1, Resolved 0, Closed 1, total 4; locations shown; "resolution time 2 h 0 min, within SLA" and the closed time | Pass |
 
 ## Requirement-to-test mapping
@@ -148,6 +150,7 @@ screen showed.
 | Queue shows the location | T28, M10 |
 | View a request with history | T32, M07 |
 | Correct a request (New or Triaged only); new priority gives a new due time | T34, T36 |
+| Correct the location (same customer only); history shows location names | T24, T53, M11 |
 | Lifecycle New → Triaged → Assigned → Resolved → Closed | T37, M04, M05, M06, M07 |
 | No skipping, no reopening | T40, T49 |
 | Eligible technician = active and has the category skill | T41, T48, M05, M09 |

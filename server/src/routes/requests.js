@@ -198,11 +198,17 @@ router.get('/:id', async (req, res) => {
      WHERE r.id = $1`, [request.id]);
   const history = await pool.query(
     `SELECT e.*, u.name AS actor_name, u.role AS actor_role,
-       f.name AS from_assignee_name, t.name AS to_assignee_name
+       f.name AS from_assignee_name, t.name AS to_assignee_name,
+       lf.label AS from_location_label, lt.label AS to_location_label
      FROM request_events e JOIN users u ON u.id = e.actor_id
      -- technician names for assign and reassign rows
      LEFT JOIN users f ON e.type IN ('status_changed', 'reassigned') AND f.id = (e.details->>'from')::int
      LEFT JOIN users t ON e.type IN ('status_changed', 'reassigned') AND t.id = (e.details->>'to')::int
+     -- location names for corrections that changed the location
+     LEFT JOIN service_locations lf ON e.type = 'updated'
+       AND lf.id = (e.details->'locationId'->>'from')::int
+     LEFT JOIN service_locations lt ON e.type = 'updated'
+       AND lt.id = (e.details->'locationId'->>'to')::int
      WHERE e.request_id = $1 ORDER BY e.created_at, e.id`, [request.id]);
   res.json({ ...withOverdue(request), ...extra.rows[0], history: history.rows });
 });

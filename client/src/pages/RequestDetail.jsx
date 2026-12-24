@@ -89,7 +89,10 @@ function describe(h) {
   if (h.type === 'progress_note') return 'added a progress note';
   if (h.type === 'updated') {
     return `corrected ${Object.entries(h.details || {})
-      .map(([field, c]) => `${field} from "${c.from}" to "${c.to}"`).join(', ')}`;
+      .map(([field, c]) => (field === 'locationId'
+        ? `location from "${h.from_location_label}" to "${h.to_location_label}"`
+        : `${field} from "${c.from}" to "${c.to}"`))
+      .join(', ')}`;
   }
   if (h.type === 'reassigned') return `reassigned from ${h.from_assignee_name} to ${h.to_assignee_name}`;
   const to = h.to_assignee_name ? ` (technician: ${h.to_assignee_name})` : '';

@@ -180,6 +180,19 @@ test('T34 correct: intake fixes a New request; new priority moves the due time',
   assert.deepEqual(last.details.title, { from: 'No power', to: 'No power in kitchen' });
 });
 
+test('T53 correct: a new location shows location names in the history', async () => {
+  const res = await api.patch('/requests/1').set('Authorization', t.intake)
+    .send({ version: 1, locationId: 2 });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.location_id, 2);
+  const detail = await api.get('/requests/1').set('Authorization', t.intake);
+  const last = detail.body.history.at(-1);
+  assert.deepEqual(last.details.locationId, { from: 1, to: 2 });
+  assert.equal(last.from_location_label, 'Head office');
+  assert.equal(last.to_location_label, 'Warehouse');
+  assert.equal(detail.body.location_label, 'Warehouse');
+});
+
 test('T35 correct: old version is 409 and changes nothing', async () => {
   const res = await api.patch('/requests/2').set('Authorization', t.intake).send({ version: 7, title: 'x' });
   assert.equal(res.status, 409);

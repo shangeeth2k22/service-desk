@@ -216,6 +216,8 @@ PATCH /requests/1
 `200`: the updated request with `version: 2`. A new priority recalculates `due_at` from
 `created_at`. The history row (`type: "updated"`) lists each change:
 `{ "title": { "from": "No power", "to": "No power in kitchen" }, "priority": { "from": "urgent", "to": "low" } }`.
+A location change is stored as ids (`"locationId": { "from": 1, "to": 2 }`), and
+`GET /requests/:id` adds `from_location_label` and `to_location_label` to that history row.
 
 Stale version:
 
