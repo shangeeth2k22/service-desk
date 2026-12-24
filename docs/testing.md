@@ -10,12 +10,12 @@
   [server/test/helpers.js](../server/test/helpers.js)), so the SLA edges are exact.
 - **Command:** `cd server && npm test` (the database must be running: `npm run db:start`).
 - **IDs:** every automated test name starts with its ID (`T01` … `T53`), so each row below can
-  be found in [test-output.txt](test-output.txt). `M01` … `M11` are manual checks in the browser.
+  be found in [test-output.txt](test-output.txt). `M01` … `M12` are manual checks in the browser.
 
 ## Result
 
 Last run on Windows 11, Node 24.20.0, PostgreSQL 16.16: **53 automated tests, 53 passed,
-0 failed**, plus 11 manual browser checks, all passed. Full output: [test-output.txt](test-output.txt).
+0 failed**, plus 12 manual browser checks: 11 passed, M12 not run yet. Full output: [test-output.txt](test-output.txt).
 
 ## Standard preconditions
 
@@ -72,8 +72,8 @@ has location 3, customer 3 has location 4.
 | T21 | S, intake | same `clientRequestId`, priority changed | 409 IDEMPOTENCY_CONFLICT | 409 IDEMPOTENCY_CONFLICT | Pass |
 | T22 | S, intake | send the same body twice at the same moment | one 201 and one 200, same id | 200 + 201, same id | Pass |
 | T23 | S, intake | category `gardening`, empty title | 400 with category and title | 400, category + title | Pass |
-| T24 | S, intake | customer 1 with location 3 (customer 2's) | 422 INVALID_LOCATION | 422 INVALID_LOCATION | Pass |
-| T25 | S, coord | `POST /requests` | 403 | 403 | Pass |
+| T24 | S, intake | customer 1 with location 3 (customer 2's) | 422 INVALID_LOCATION; requests and history rows unchanged | 422 INVALID_LOCATION; requests and history rows unchanged | Pass |
+| T25 | S, coord | `POST /requests` | 403; requests and history rows unchanged | 403; requests and history rows unchanged | Pass |
 | T26 | S, coord | `GET /requests` | overdue only for request 3 (request 2 is exactly due) | 1 false, 2 false, 3 true, 4 false | Pass |
 | T27 | S, coord | `?overdue=true`; clock +1 ms; `?overdue=true`; `?overdue=false` | [3]; then [2, 3]; then [1, 4] | [3]; [2, 3]; [1, 4] | Pass |
 | T28 | S, coord | filter status=Triaged; priority=urgent; search=kandy; search by reference | Water leak; No power; Network down with location Main store; 1 result | as expected | Pass |
@@ -86,11 +86,11 @@ has location 3, customer 3 has location 4.
 | T35 | S, intake | `PATCH /requests/2` with version 7 | 409 VERSION_CONFLICT, currentVersion 1, no history row | 409, currentVersion 1, history still 2 rows | Pass |
 | T36 | S | intake corrects Assigned request 3; coord corrects request 1 | 422 INVALID_STATE; 403 | 422; 403 | Pass |
 | T37 | S | create, then Triaged (intake), Assigned to Kamal (coord), Resolved with notes (tech1), Closed (coord) | 200 each, version 5, resolved_at and closed_at set, 5 history rows | as expected | Pass |
-| T38 | S | coord → Triaged, intake → Assigned, coord → Resolved, tech1 → Closed | 403 each | 403 each | Pass |
-| T39 | S, tech2 | resolve request 3 (Kamal's) | 404 | 404 | Pass |
-| T40 | S | coord: New → Assigned; intake: Closed → Triaged; status `New` | 422 INVALID_TRANSITION; 422; 400 | 422; 422; 400 | Pass |
+| T38 | S | coord → Triaged, intake → Assigned, coord → Resolved, tech1 → Closed | 403 each; requests and history rows unchanged | 403 each; requests and history rows unchanged | Pass |
+| T39 | S, tech2 | resolve request 3 (Kamal's) | 404; requests and history rows unchanged | 404; requests and history rows unchanged | Pass |
+| T40 | S | coord: New → Assigned; intake: Closed → Triaged; status `New` | 422 INVALID_TRANSITION; 422; 400; requests and history rows unchanged | 422; 422; 400; requests and history rows unchanged | Pass |
 | T41 | S, coord | assign plumbing request 2 to Kamal; to inactive Nimal; to a coordinator; with no technician | 422 TECHNICIAN_NOT_ELIGIBLE; 422; 422; 422 ASSIGNEE_REQUIRED; no history row | as expected, history still 2 rows | Pass |
-| T42 | S, tech1 | resolve request 3 with missing, empty and blank notes | 422 NOTES_REQUIRED each | 422 each | Pass |
+| T42 | S, tech1 | resolve request 3 with missing, empty and blank notes | 422 NOTES_REQUIRED each; requests and history rows unchanged | 422 each; requests and history rows unchanged | Pass |
 | T43 | S | SQL `UPDATE requests SET status = 'Resolved'` on request 3 | database refuses (check constraint) | rejected by the check constraint | Pass |
 | T44 | S, tech1 | resolve overdue request 3 with notes | `is_overdue` false | false | Pass |
 | T45 | S, intake | triage and correct request 1 at the same time, both with version 1 | one 200, one 409; only one new history row | 200 + 409, history 2 rows | Pass |
@@ -120,8 +120,9 @@ screen showed.
 | M07 | coord, M06 done | Close request | Closed; history shows every step with who and when | Closed, 6 history rows | Pass |
 | M08 | coord, queue | demo clock +1 day | open requests show the Overdue badge | 3 Overdue badges | Pass |
 | M09 | coord, fresh seed | open request 3 (Kamal, network) and reassign | only other network technicians offered; history shows the change | only "Saman (network, plumbing)"; "reassigned from Kamal to Saman" | Pass |
-| M11 | intake, fresh seed | open request 1, choose location Warehouse in Correct details, save | only this customer's locations offered; history shows names, not ids | Head office and Warehouse offered; "corrected location from "Head office" to "Warehouse"" | Pass |
 | M10 | coord, fresh seed | open the queue, then request 4 (Closed) | status counts and Location column on the queue; resolved time and resolution time on the request page | New 1, Triaged 1, Assigned 1, Resolved 0, Closed 1, total 4; locations shown; "resolution time 2 h 0 min, within SLA" and the closed time | Pass |
+| M11 | intake, fresh seed | open request 1, choose location Warehouse in Correct details, save | only this customer's locations offered; history shows names, not ids | Head office and Warehouse offered; "corrected location from "Head office" to "Warehouse"" | Pass |
+| M12 | tech1 (Kamal) logged in, fresh seed | look at the menu, then open request 3 (Assigned to Kamal) | no Customers menu; no Assign or Close button | not run yet | Not run yet |
 
 ## Requirement-to-test mapping
 
@@ -129,7 +130,7 @@ screen showed.
 |---|---|
 | Login with JWT; wrong login refused | T06, T07, M01 |
 | Every route needs login | T08 |
-| Role permissions | T09, T25, T36, T38, T49, T51, T52 |
+| Role permissions | T09, T25, T36, T38, T49, T51, T52, M12 |
 | Technician sees and changes only their own requests | T31, T33, T39, T47, T51 |
 | One error format; input validation | T10, T13, T23, T40 |
 | Customer create with reference and clean data | T12, M02 |
@@ -158,6 +159,6 @@ screen showed.
 | Resolving needs notes (API and database) | T42, T43, M06 |
 | Resolution time shown on the request page | M10 |
 | Version check: old version → 409 | T35, T45, T49 |
-| History row in the same transaction as each change (none when a change fails) | T19, T34, T35, T37, T41, T45, T46, T48 |
+| History row in the same transaction as each change (none when a change fails) | T19, T24, T25, T34, T35, T37, T38, T39, T40, T41, T42, T45, T46, T48 |
 | Progress notes by the assigned technician | T50, T51, M06 |
 | Demo clock to show overdue | T27, T52, M08 |

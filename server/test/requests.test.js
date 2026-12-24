@@ -13,6 +13,12 @@ after(() => pool.end());
 const historyCount = async (id) =>
   (await pool.query('SELECT count(*)::int AS n FROM request_events WHERE request_id = $1', [id])).rows[0].n;
 
+// every request row and history row, to show a refused call changed nothing
+const snapshot = async () => ({
+  requests: (await pool.query('SELECT * FROM requests ORDER BY id')).rows,
+  events: (await pool.query('SELECT * FROM request_events ORDER BY id')).rows,
+});
+
 // ---------- create ----------
 
 test('T19 create: 201 with reference, New status, due time from priority', async () => {
@@ -63,14 +69,18 @@ test('T23 create: missing or invalid fields are 400', async () => {
 });
 
 test('T24 create: location of another customer is 422', async () => {
+  const before = await snapshot();
   const res = await api.post('/requests').set('Authorization', t.intake).send(newRequest({ locationId: 3 }));
   assert.equal(res.status, 422);
   assert.equal(res.body.error.code, 'INVALID_LOCATION');
+  assert.deepEqual(await snapshot(), before);
 });
 
 test('T25 create: only intake may create (403)', async () => {
+  const before = await snapshot();
   const res = await api.post('/requests').set('Authorization', t.coord).send(newRequest());
   assert.equal(res.status, 403);
+  assert.deepEqual(await snapshot(), before);
 });
 
 // ---------- queue ----------
@@ -237,19 +247,24 @@ test('T38 lifecycle: wrong role for a step is 403', async () => {
     ['coord', 3, { version: 1, status: 'Resolved', notes: 'x' }],
     ['tech1', 3, { version: 1, status: 'Closed' }],
   ];
+  const before = await snapshot();
   for (const [who, id, body] of cases) {
     const res = await api.patch(`/requests/${id}/status`).set('Authorization', t[who]).send(body);
     assert.equal(res.status, 403, `${who} -> ${body.status}`);
   }
+  assert.deepEqual(await snapshot(), before);
 });
 
 test('T39 lifecycle: only the assigned technician can resolve', async () => {
+  const before = await snapshot();
   const res = await api.patch('/requests/3/status').set('Authorization', t.tech2)
     .send({ version: 1, status: 'Resolved', notes: 'done' });
   assert.equal(res.status, 404);
+  assert.deepEqual(await snapshot(), before);
 });
 
 test('T40 lifecycle: skipping a step or reopening is 422', async () => {
+  const before = await snapshot();
   const skip = await api.patch('/requests/1/status').set('Authorization', t.coord)
     .send({ version: 1, status: 'Assigned', assigneeId: 3 });
   assert.equal(skip.status, 422);
@@ -260,6 +275,7 @@ test('T40 lifecycle: skipping a step or reopening is 422', async () => {
   const bad = await api.patch('/requests/1/status').set('Authorization', t.intake)
     .send({ version: 1, status: 'New' });
   assert.equal(bad.status, 400);
+  assert.deepEqual(await snapshot(), before);
 });
 
 test('T41 lifecycle: technician must be active and have the category skill', async () => {
@@ -284,12 +300,14 @@ test('T41 lifecycle: technician must be active and have the category skill', asy
 });
 
 test('T42 lifecycle: resolving needs notes', async () => {
+  const before = await snapshot();
   for (const notes of [undefined, '', '   ']) {
     const res = await api.patch('/requests/3/status').set('Authorization', t.tech1)
       .send({ version: 1, status: 'Resolved', notes });
     assert.equal(res.status, 422);
     assert.equal(res.body.error.code, 'NOTES_REQUIRED');
   }
+  assert.deepEqual(await snapshot(), before);
 });
 
 test('T43 lifecycle: the database also refuses Resolved without notes', async () => {

@@ -2,7 +2,7 @@
 
 ## Assumptions
 
-1. **Users are set up in advance.** There is no sign-up or user admin screen. The four demo
+1. **Users are set up in advance.** There is no sign-up or user admin screen. The five demo
    users come from the seed, and each user has one role.
 2. **Technician skills** are the same four values as request categories: electrical, plumbing,
    hvac and network.
