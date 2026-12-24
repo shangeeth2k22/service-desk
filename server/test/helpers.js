@@ -33,6 +33,7 @@ async function tokens() {
     coord: await login('coord'),
     tech1: await login('tech1'),   // Kamal: electrical, network
     tech2: await login('tech2'),   // Nimal: plumbing, hvac
+    tech3: await login('tech3'),   // Saman: network, plumbing
   };
 }
 

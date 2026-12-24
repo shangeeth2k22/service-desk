@@ -68,7 +68,7 @@ erDiagram
         int id PK
         int request_id FK
         int actor_id FK
-        text type "created | updated | status_changed | progress_note"
+        text type "created | updated | status_changed | reassigned | progress_note"
         text from_status
         text to_status
         text note

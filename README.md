@@ -96,6 +96,7 @@ All demo users are fictional and share the password **`Demo@1234`**.
 | `coord` | Chamod | Coordinator | – |
 | `tech1` | Kamal | Technician | electrical, network |
 | `tech2` | Nimal | Technician | plumbing, hvac |
+| `tech3` | Saman | Technician | network, plumbing |
 
 ## Seed data
 
@@ -103,7 +104,7 @@ All demo users are fictional and share the password **`Demo@1234`**.
 [`server/db/schema.sql`](server/db/schema.sql) and adds the demo data from
 [`server/db/seed.js`](server/db/seed.js):
 
-- the 4 users above
+- the 5 users above (two technicians share the network skill, so reassigning can be shown)
 - 3 customers (`CUS-00001` to `CUS-00003`) with 4 service locations and a contact for each
 - 4 requests, timed against the moment you run the reset so the SLA edge cases can be shown:
 
@@ -134,7 +135,7 @@ npm test
 
 The tests use a separate database, `servicedesk_test` (created by `db:start`), so your demo
 data is not touched. Each test starts from fresh seed data with the clock fixed at
-`2026-06-01T08:00:00Z`. Last run: **47 tests, 47 passed**. See
+`2026-06-01T08:00:00Z`. Last run: **51 tests, 51 passed**. See
 [docs/testing.md](docs/testing.md) for what each test proves.
 
 ## Demo clock

@@ -5,6 +5,7 @@ stateDiagram-v2
     [*] --> New: intake creates
     New --> Triaged: intake
     Triaged --> Assigned: coordinator picks an eligible technician
+    Assigned --> Assigned: coordinator reassigns to another eligible technician
     Assigned --> Resolved: assigned technician, notes required
     Resolved --> Closed: coordinator
     Closed --> [*]
@@ -17,9 +18,13 @@ stateDiagram-v2
 | (none) | New | Intake | customer must be active; location must belong to the customer | `created_at`, `due_at` |
 | New | Triaged | Intake | – | – |
 | Triaged | Assigned | Coordinator | `assigneeId` required; technician must be **active** and have the request's **category skill** | `assignee_id` |
+| Assigned | Assigned (reassign) | Coordinator | `assigneeId` required; a **different**, active technician with the **category skill** | `assignee_id` (history type `reassigned`) |
 | Assigned | Resolved | The assigned technician | `notes` required (not blank) | `resolution_notes`, `resolved_at` |
 | Resolved | Closed | Coordinator | – | `closed_at` |
 
+- **Reassigning** keeps the status Assigned and moves the job to the new technician. The old
+  technician can no longer see it; the history row shows both names. Choosing the same technician
+  gives **422 SAME_ASSIGNEE**.
 - **One step at a time.** Any other move (skipping, going back, or reopening a Closed request)
   is refused with **422 INVALID_TRANSITION**.
 - **Corrections** (`PATCH /requests/:id`) are allowed only while **New** or **Triaged**, by

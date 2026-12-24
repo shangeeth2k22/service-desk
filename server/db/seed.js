@@ -15,6 +15,7 @@ async function addUsers() {
     ['coord', 'Chamod', 'coordinator', []],
     ['tech1', 'Kamal', 'technician', ['electrical', 'network']],
     ['tech2', 'Nimal', 'technician', ['plumbing', 'hvac']],
+    ['tech3', 'Saman', 'technician', ['network', 'plumbing']],
   ];
   for (const [username, name, role, skills] of users) {
     await pool.query(

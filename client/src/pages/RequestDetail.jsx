@@ -81,7 +81,9 @@ function describe(h) {
     return `corrected ${Object.entries(h.details || {})
       .map(([field, c]) => `${field} from "${c.from}" to "${c.to}"`).join(', ')}`;
   }
-  return `changed status from ${h.from_status} to ${h.to_status}`;
+  if (h.type === 'reassigned') return `reassigned from ${h.from_assignee_name} to ${h.to_assignee_name}`;
+  const to = h.to_assignee_name ? ` (technician: ${h.to_assignee_name})` : '';
+  return `changed status from ${h.from_status} to ${h.to_status}${to}`;
 }
 
 // only the buttons this user may use at this status
@@ -95,6 +97,9 @@ function Actions({ request: r, user, changeStatus, run }) {
   }
   if (user.role === 'coordinator' && r.status === 'Triaged') {
     items.push(<AssignForm key="assign" request={r} changeStatus={changeStatus} />);
+  }
+  if (user.role === 'coordinator' && r.status === 'Assigned') {
+    items.push(<AssignForm key="reassign" request={r} changeStatus={changeStatus} reassign />);
   }
   if (user.role === 'coordinator' && r.status === 'Resolved') {
     items.push(<button key="close" onClick={() => changeStatus({ status: 'Closed' })}>Close request</button>);
@@ -121,23 +126,26 @@ function NoteForm({ label, onSave }) {
   );
 }
 
-function AssignForm({ request, changeStatus }) {
+function AssignForm({ request, changeStatus, reassign = false }) {
   const [technicians, setTechnicians] = useState([]);
   const [assigneeId, setAssigneeId] = useState('');
   useEffect(() => { api('/technicians').then(setTechnicians).catch(() => {}); }, []);
-  // only technicians with the skill for this category are offered
-  const eligible = technicians.filter((t) => t.skills.includes(request.category));
+  // only technicians with the skill for this category are offered,
+  // and for a reassignment not the one who has it now
+  const eligible = technicians.filter((t) => t.skills.includes(request.category)
+    && t.id !== request.assignee_id);
 
   return (
     <form className="stack" onSubmit={(e) => {
       e.preventDefault();
       changeStatus({ status: 'Assigned', assigneeId: Number(assigneeId) });
     }}>
+      {reassign && <h4>Reassign to another technician</h4>}
       <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} required>
         <option value="">Choose a technician ({request.category})</option>
         {eligible.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.skills.join(', ')})</option>)}
       </select>
-      <button>Assign</button>
+      <button>{reassign ? 'Reassign' : 'Assign'}</button>
     </form>
   );
 }

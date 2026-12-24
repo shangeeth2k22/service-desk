@@ -188,8 +188,12 @@ router.get('/:id', async (req, res) => {
      LEFT JOIN users u ON u.id = r.assignee_id
      WHERE r.id = $1`, [request.id]);
   const history = await pool.query(
-    `SELECT e.*, u.name AS actor_name, u.role AS actor_role
+    `SELECT e.*, u.name AS actor_name, u.role AS actor_role,
+       f.name AS from_assignee_name, t.name AS to_assignee_name
      FROM request_events e JOIN users u ON u.id = e.actor_id
+     -- technician names for assign and reassign rows
+     LEFT JOIN users f ON e.type IN ('status_changed', 'reassigned') AND f.id = (e.details->>'from')::int
+     LEFT JOIN users t ON e.type IN ('status_changed', 'reassigned') AND t.id = (e.details->>'to')::int
      WHERE e.request_id = $1 ORDER BY e.created_at, e.id`, [request.id]);
   res.json({ ...withOverdue(request), ...extra.rows[0], history: history.rows });
 });
@@ -265,7 +269,9 @@ router.patch('/:id/status', async (req, res) => {
     // a technician only finds their own job, so only the assignee can resolve
     const request = await loadRequest(client, req.params.id, req.user, true);
     checkVersion(request, data.version);
-    if (NEXT_STATUS[request.status] !== data.status) {
+    // Assigned -> Assigned is a reassignment to another technician
+    const reassign = request.status === 'Assigned' && data.status === 'Assigned';
+    if (!reassign && NEXT_STATUS[request.status] !== data.status) {
       throw new ApiError(422, 'INVALID_TRANSITION',
         `A ${request.status} request cannot move to ${data.status}`);
     }
@@ -273,11 +279,16 @@ router.patch('/:id/status', async (req, res) => {
     const sets = ['status = $2'];
     const values = [request.id, data.status];
     const set = (column, value) => { values.push(value); sets.push(`${column} = $${values.length}`); };
-    const event = { type: 'status_changed', from: request.status, to: data.status };
+    const event = {
+      type: reassign ? 'reassigned' : 'status_changed', from: request.status, to: data.status,
+    };
 
     if (data.status === 'Assigned') {
       if (!data.assigneeId) {
         throw new ApiError(422, 'ASSIGNEE_REQUIRED', 'Choose a technician');
+      }
+      if (reassign && data.assigneeId === request.assignee_id) {
+        throw new ApiError(422, 'SAME_ASSIGNEE', 'This technician already has the request');
       }
       // eligible = active technician with the skill for this category
       const tech = await client.query(

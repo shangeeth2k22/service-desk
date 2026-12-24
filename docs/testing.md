@@ -13,7 +13,7 @@
 
 ## Result
 
-Last run on Windows 11, Node 24.20.0, PostgreSQL 16.16: **47 tests, 47 passed, 0 failed**.
+Last run on Windows 11, Node 24.20.0, PostgreSQL 16.16: **51 tests, 51 passed, 0 failed**.
 Full output: [test-output.txt](test-output.txt).
 
 ## Requirement mapping
@@ -45,6 +45,7 @@ Test names are exactly as they appear in the output. Files: `rules` = `rules.tes
 | View request with history | req: "view: detail has customer, location and history in order" |
 | **Correct** request (New/Triaged only), new priority → new due time | req: "correct: intake fixes a New request; new priority moves the due time", "correct: only New or Triaged (422), only intake (403)" |
 | **Lifecycle** New → Triaged → Assigned → Resolved → Closed | req: "lifecycle: full path with the right role at each step" |
+| **Reassign** to another eligible technician (version, eligibility, history) | req: "reassign: coordinator moves an Assigned request to another eligible technician", "reassign: the new technician gets the job, the old one loses it", "reassign: refused for the same, an ineligible or an inactive technician", "reassign: old version is 409, other roles 403, not after Resolved" |
 | No skipping, no reopening | req: "lifecycle: skipping a step or reopening is 422" |
 | Eligible technician = active + category skill | req: "lifecycle: technician must be active and have the category skill" |
 | Resolving needs notes (API and database) | req: "lifecycle: resolving needs notes", "lifecycle: the database also refuses Resolved without notes" |

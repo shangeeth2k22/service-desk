@@ -21,6 +21,7 @@ only hides the buttons a role cannot use.
 | Correct request details (New or Triaged only) | `PATCH /requests/:id` | ✔ | ✘ | ✘ |
 | New → Triaged | `PATCH /requests/:id/status` | ✔ | ✘ | ✘ |
 | Triaged → Assigned (choose technician) | `PATCH /requests/:id/status` | ✘ | ✔ | ✘ |
+| Reassign an Assigned request to another technician | `PATCH /requests/:id/status` | ✘ | ✔ | ✘ |
 | Assigned → Resolved (with notes) | `PATCH /requests/:id/status` | ✘ | ✘ | own |
 | Resolved → Closed | `PATCH /requests/:id/status` | ✘ | ✔ | ✘ |
 | Add a progress note (while Assigned) | `POST /requests/:id/progress` | ✘ | ✘ | own |

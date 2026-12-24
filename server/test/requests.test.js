@@ -277,6 +277,71 @@ test('concurrency: two changes with the same version, only one wins', async () =
   assert.equal(await historyCount(1), 2);
 });
 
+// ---------- reassign ----------
+
+test('reassign: coordinator moves an Assigned request to another eligible technician', async () => {
+  // request 3 is network, assigned to Kamal (3); Saman (5) also has network
+  const res = await api.patch('/requests/3/status').set('Authorization', t.coord)
+    .send({ version: 1, status: 'Assigned', assigneeId: 5 });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.status, 'Assigned');
+  assert.equal(res.body.assignee_id, 5);
+  assert.equal(res.body.version, 2);
+
+  const detail = await api.get('/requests/3').set('Authorization', t.coord);
+  const last = detail.body.history.at(-1);
+  assert.equal(last.type, 'reassigned');
+  assert.deepEqual(last.details, { from: 3, to: 5 });
+  assert.equal(last.from_assignee_name, 'Kamal');
+  assert.equal(last.to_assignee_name, 'Saman');
+  assert.equal(detail.body.assignee_name, 'Saman');
+});
+
+test('reassign: the new technician gets the job, the old one loses it', async () => {
+  await api.patch('/requests/3/status').set('Authorization', t.coord)
+    .send({ version: 1, status: 'Assigned', assigneeId: 5 });
+  assert.equal((await api.get('/requests/3').set('Authorization', t.tech1)).status, 404);
+  const old = await api.patch('/requests/3/status').set('Authorization', t.tech1)
+    .send({ version: 2, status: 'Resolved', notes: 'done' });
+  assert.equal(old.status, 404);
+  const saman = await api.patch('/requests/3/status').set('Authorization', t.tech3)
+    .send({ version: 2, status: 'Resolved', notes: 'Router replaced' });
+  assert.equal(saman.status, 200);
+});
+
+test('reassign: refused for the same, an ineligible or an inactive technician', async () => {
+  const same = await api.patch('/requests/3/status').set('Authorization', t.coord)
+    .send({ version: 1, status: 'Assigned', assigneeId: 3 });
+  assert.equal(same.status, 422);
+  assert.equal(same.body.error.code, 'SAME_ASSIGNEE');
+
+  const noSkill = await api.patch('/requests/3/status').set('Authorization', t.coord)
+    .send({ version: 1, status: 'Assigned', assigneeId: 4 }); // Nimal: no network
+  assert.equal(noSkill.status, 422);
+  assert.equal(noSkill.body.error.code, 'TECHNICIAN_NOT_ELIGIBLE');
+
+  await pool.query('UPDATE users SET active = false WHERE id = 5');
+  const inactive = await api.patch('/requests/3/status').set('Authorization', t.coord)
+    .send({ version: 1, status: 'Assigned', assigneeId: 5 });
+  assert.equal(inactive.status, 422);
+  assert.equal(await historyCount(3), 3);
+});
+
+test('reassign: old version is 409, other roles 403, not after Resolved', async () => {
+  const stale = await api.patch('/requests/3/status').set('Authorization', t.coord)
+    .send({ version: 9, status: 'Assigned', assigneeId: 5 });
+  assert.equal(stale.status, 409);
+  const intake = await api.patch('/requests/3/status').set('Authorization', t.intake)
+    .send({ version: 1, status: 'Assigned', assigneeId: 5 });
+  assert.equal(intake.status, 403);
+  const closed = await api.patch('/requests/4/status').set('Authorization', t.coord)
+    .send({ version: 1, status: 'Assigned', assigneeId: 4 });
+  assert.equal(closed.status, 422);
+  assert.equal(closed.body.error.code, 'INVALID_TRANSITION');
+  assert.equal(await historyCount(3), 3);
+});
+
+
 // ---------- progress notes ----------
 
 test('progress: assigned technician adds a note to the history', async () => {

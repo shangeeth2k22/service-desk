@@ -15,8 +15,9 @@
    Inactive customers cannot get new requests or locations, but their old requests stay visible.
 6. **A technician asking for another technician's request gets 404**, not 403, so they cannot
    learn which request numbers exist.
-7. **Only the four status moves** in the lifecycle exist. There is no reassigning, cancelling or
-   reopening, because they are not in the brief.
+7. **Status moves** are the four forward steps plus **reassigning** an Assigned request to another
+   eligible technician. There is no cancelling or reopening. Reassigning to the technician who
+   already has the request is refused (422), because it would change nothing.
 8. **Corrections** are limited to the request details (title, description, category, priority,
    location). The customer of a request cannot be changed; a wrong customer means a new request.
 9. **A new priority gives a new deadline** counted from the original creation time, not from

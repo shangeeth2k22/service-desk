@@ -42,7 +42,7 @@ test('errors: bad JSON gives the standard error shape', async () => {
 test('technicians: list with skills for logged-in users', async () => {
   const res = await api.get('/technicians').set('Authorization', t.coord);
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body.map((x) => x.name), ['Kamal', 'Nimal']);
+  assert.deepEqual(res.body.map((x) => x.name), ['Kamal', 'Nimal', 'Saman']);
 });
 
 test('customers: create gives a reference and a clean phone', async () => {

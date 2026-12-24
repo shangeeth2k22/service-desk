@@ -22,7 +22,7 @@ Every error has the same shape:
 | 403 | `FORBIDDEN` | the role may not do this |
 | 404 | `NOT_FOUND` | no such record, or a technician asking for someone else's request |
 | 409 | `VERSION_CONFLICT`, `IDEMPOTENCY_CONFLICT`, `POSSIBLE_DUPLICATE` | stale version, reused `clientRequestId`, customer may already exist |
-| 422 | `INVALID_TRANSITION`, `INVALID_STATE`, `INVALID_LOCATION`, `CUSTOMER_UNAVAILABLE`, `TECHNICIAN_NOT_ELIGIBLE`, `ASSIGNEE_REQUIRED`, `NOTES_REQUIRED` | the input is well formed but breaks a business rule |
+| 422 | `INVALID_TRANSITION`, `INVALID_STATE`, `INVALID_LOCATION`, `CUSTOMER_UNAVAILABLE`, `TECHNICIAN_NOT_ELIGIBLE`, `ASSIGNEE_REQUIRED`, `SAME_ASSIGNEE`, `NOTES_REQUIRED` | the input is well formed but breaks a business rule |
 | 500 | `SERVER_ERROR` | unexpected error (details only in the server log) |
 
 ---
@@ -52,7 +52,8 @@ The token is valid for 8 hours. A wrong username or password gives `401 BAD_CRED
 
 ```json
 [ { "id": 3, "name": "Kamal", "skills": ["electrical", "network"] },
-  { "id": 4, "name": "Nimal", "skills": ["plumbing", "hvac"] } ]
+  { "id": 4, "name": "Nimal", "skills": ["plumbing", "hvac"] },
+  { "id": 5, "name": "Saman", "skills": ["network", "plumbing"] } ]
 ```
 
 ## Customers
@@ -183,6 +184,7 @@ GET /requests?overdue=true&page=1&pageSize=20
 
 `200`: the request plus `customer_name`, `customer_reference`, `customer_phone`,
 `location_label`, `location_address`, `assignee_name` and `history` (oldest first).
+Assign and reassign history rows also have `from_assignee_name` and `to_assignee_name`.
 
 ```json
 { "id": 3, "reference": "SR-2026-000003", "status": "Assigned", "version": 1, "is_overdue": true,
@@ -224,17 +226,26 @@ Stale version:
 | Body | Who |
 |---|---|
 | `{ "version": 1, "status": "Triaged" }` | intake |
-| `{ "version": 2, "status": "Assigned", "assigneeId": 3 }` | coordinator |
+| `{ "version": 2, "status": "Assigned", "assigneeId": 3 }` | coordinator (Triaged → Assigned) |
+| `{ "version": 3, "status": "Assigned", "assigneeId": 5 }` | coordinator, on an **Assigned** request: **reassign** to another eligible technician |
 | `{ "version": 3, "status": "Resolved", "notes": "Replaced the fuse" }` | the assigned technician |
 | `{ "version": 4, "status": "Closed" }` | coordinator |
 
 `200`: the updated request with `version` one higher.
+
+**Reassign.** Sending `status: "Assigned"` for a request that is already Assigned changes the
+technician. The same checks apply: `version`, an active technician with the category skill, and
+it must be a different technician (`422 SAME_ASSIGNEE`). The status stays Assigned. The history row
+has `type: "reassigned"` and `details: { "from": 3, "to": 5 }`, and `GET /requests/:id` adds
+`from_assignee_name` and `to_assignee_name` to it. After that only the new technician can see the
+request, add notes and resolve it.
 
 Failures:
 
 ```json
 { "error": { "code": "INVALID_TRANSITION", "message": "A Closed request cannot move to Triaged" } }
 { "error": { "code": "TECHNICIAN_NOT_ELIGIBLE", "message": "This technician is not active or has no plumbing skill" } }
+{ "error": { "code": "SAME_ASSIGNEE", "message": "This technician already has the request" } }
 { "error": { "code": "NOTES_REQUIRED", "message": "Resolution notes are required" } }
 { "error": { "code": "FORBIDDEN", "message": "Only coordinator can move a request to Closed" } }
 ```
