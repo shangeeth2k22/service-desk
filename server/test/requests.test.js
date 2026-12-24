@@ -103,6 +103,8 @@ test('queue: filters by status, priority and search', async () => {
   assert.deepEqual(res.body.items.map((r) => r.title), ['No power']);
   res = await api.get('/requests?search=kandy').set('Authorization', t.coord); // customer name
   assert.deepEqual(res.body.items.map((r) => r.title), ['Network down']);
+  assert.equal(res.body.items[0].location_label, 'Main store'); // location shown in the queue
+  assert.ok(res.body.items[0].location_address);
   res = await api.get('/requests?search=SR-2026-000004').set('Authorization', t.coord);
   assert.equal(res.body.total, 1);
 });

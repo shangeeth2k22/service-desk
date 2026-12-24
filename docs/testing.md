@@ -42,6 +42,7 @@ Test names are exactly as they appear in the output. Files: `rules` = `rules.tes
 | **Overdue**: exactly at due time is not overdue | rules: "overdue: before due is not overdue", "overdue: exactly at due time is not overdue", "overdue: one millisecond after due is overdue"; req: "queue: overdue flag uses the strict rule (exactly due is not overdue)" |
 | Resolved and Closed are never overdue | rules: "overdue: Resolved and Closed are never overdue"; req: "lifecycle: resolved request is no longer overdue" |
 | **Queue** filters: search, status, priority, overdue, paging | req: "queue: filters by status, priority and search", "queue: overdue filter matches the flag, and changes as time passes", "queue: paging with total; earliest deadline first, finished last" |
+| Queue shows the **location** of each request | req: "queue: filters by status, priority and search" (checks `location_label`) |
 | Queue **status counts** match the current filters | req: "queue: status counts match the current filters" |
 | View request with history | req: "view: detail has customer, location and history in order" |
 | **Correct** request (New/Triaged only), new priority → new due time | req: "correct: intake fixes a New request; new priority moves the due time", "correct: only New or Triaged (422), only intake (403)" |

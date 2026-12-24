@@ -176,7 +176,8 @@ GET /requests?overdue=true&page=1&pageSize=20
 ```json
 { "items": [ { "id": 3, "reference": "SR-2026-000003", "title": "Network down",
     "status": "Assigned", "priority": "low", "due_at": "2026-12-24T03:00:00.000Z",
-    "customer_name": "Kandy Clinic", "assignee_name": "Kamal", "is_overdue": true, "...": "..." } ],
+    "customer_name": "Kandy Clinic", "location_label": "Main store",
+    "location_address": "3 Sample Road, Sri Lanka", "assignee_name": "Kamal", "is_overdue": true, "...": "..." } ],
   "page": 1, "pageSize": 20, "total": 1,
   "statusCounts": { "New": 0, "Triaged": 0, "Assigned": 1, "Resolved": 0, "Closed": 0 } }
 ```

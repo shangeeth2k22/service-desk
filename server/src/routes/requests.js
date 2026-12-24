@@ -148,9 +148,11 @@ router.get('/', async (req, res) => {
   for (const row of counts.rows) statusCounts[row.status] = row.n;
   const total = Object.values(statusCounts).reduce((a, b) => a + b, 0);
   const rows = await pool.query(
-    `SELECT r.*, c.name AS customer_name, u.name AS assignee_name
+    `SELECT r.*, c.name AS customer_name, u.name AS assignee_name,
+       l.label AS location_label, l.address AS location_address
      FROM requests r
      JOIN customers c ON c.id = r.customer_id
+     JOIN service_locations l ON l.id = r.location_id
      LEFT JOIN users u ON u.id = r.assignee_id
      ${filter}
      ORDER BY (r.status IN ('Resolved','Closed')), r.due_at, r.id

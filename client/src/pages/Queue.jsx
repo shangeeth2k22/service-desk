@@ -53,7 +53,7 @@ export default function Queue({ user }) {
           </div>
           <table>
             <thead>
-              <tr><th>Reference</th><th>Title</th><th>Customer</th><th>Category</th>
+              <tr><th>Reference</th><th>Title</th><th>Customer</th><th>Location</th><th>Category</th>
                 <th>Priority</th><th>Status</th><th>Technician</th><th>Due</th></tr>
             </thead>
             <tbody>
@@ -63,6 +63,7 @@ export default function Queue({ user }) {
                   <td><a href={`#/requests/${r.id}`}>{r.reference}</a></td>
                   <td>{r.title}</td>
                   <td>{r.customer_name}</td>
+                  <td title={r.location_address}>{r.location_label}</td>
                   <td>{r.category}</td>
                   <td>{r.priority}</td>
                   <td><StatusBadge status={r.status} /></td>
@@ -70,7 +71,7 @@ export default function Queue({ user }) {
                   <td>{formatTime(r.due_at)} <OverdueBadge request={r} /></td>
                 </tr>
               ))}
-              {data.items.length === 0 && <tr><td colSpan="8">No requests found</td></tr>}
+              {data.items.length === 0 && <tr><td colSpan="9">No requests found</td></tr>}
             </tbody>
           </table>
           <div className="pager">
