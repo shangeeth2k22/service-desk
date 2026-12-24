@@ -3,6 +3,7 @@ const { z } = require('zod');
 const { pool, tx } = require('../db');
 const { ApiError } = require('../errors');
 const { requireAuth, requireRole } = require('../auth');
+const { now } = require('../clock');
 
 const router = express.Router();
 router.use(requireAuth);   // every customer route needs login
@@ -39,7 +40,7 @@ router.post('/', requireRole('intake'), async (req, res) => {
     `INSERT INTO customers (reference, name, phone, email, created_at)
      VALUES ('CUS-' || lpad(nextval('customer_ref_seq')::text, 5, '0'), $1, $2, $3, $4)
      RETURNING *`,
-    [data.name, data.phone, data.email, new Date()]);
+    [data.name, data.phone, data.email, now()]);
   res.status(201).json(result.rows[0]);
 });
 

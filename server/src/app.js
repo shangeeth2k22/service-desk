@@ -9,6 +9,7 @@ app.use(express.json());  // reads JSON bodies
 app.use('/auth', require('./routes/auth'));
 app.use('/technicians', require('./routes/technicians'));
 app.use('/customers', require('./routes/customers'));
+app.use('/requests', require('./routes/requests'));
 
 // no route matched
 app.use(() => {
