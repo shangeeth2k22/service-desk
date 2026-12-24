@@ -18,6 +18,7 @@ tbody tr:hover { background: #eef2f7; }
 tr.late { background: #fff1f0; }
 .filters { display: flex; gap: 8px; flex-wrap: wrap; }
 .filters input { flex: 1; min-width: 240px; }
+.counts { display: flex; gap: 16px; align-items: center; margin-top: 12px; }
 .pager { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
 .card { background: #fff; border: 1px solid #e4e7eb; border-radius: 6px; padding: 16px; margin-top: 12px; }
 .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }

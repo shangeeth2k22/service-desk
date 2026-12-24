@@ -177,8 +177,13 @@ GET /requests?overdue=true&page=1&pageSize=20
 { "items": [ { "id": 3, "reference": "SR-2026-000003", "title": "Network down",
     "status": "Assigned", "priority": "low", "due_at": "2026-12-24T03:00:00.000Z",
     "customer_name": "Kandy Clinic", "assignee_name": "Kamal", "is_overdue": true, "...": "..." } ],
-  "page": 1, "pageSize": 20, "total": 1 }
+  "page": 1, "pageSize": 20, "total": 1,
+  "statusCounts": { "New": 0, "Triaged": 0, "Assigned": 1, "Resolved": 0, "Closed": 0 } }
 ```
+
+`statusCounts` gives the number of requests in each status that match **all** the current
+filters, including `status` and the technician's own-only rule, but not paging. The counts always
+add up to `total`. All five statuses are always present.
 
 ### GET /requests/:id
 

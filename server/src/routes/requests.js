@@ -139,9 +139,14 @@ router.get('/', async (req, res) => {
   }
   const filter = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
-  const total = await pool.query(
-    `SELECT count(*)::int AS n FROM requests r JOIN customers c ON c.id = r.customer_id ${filter}`,
-    params);
+  // how many requests in each status, with exactly the same filters as the list
+  const counts = await pool.query(
+    `SELECT r.status, count(*)::int AS n
+     FROM requests r JOIN customers c ON c.id = r.customer_id ${filter}
+     GROUP BY r.status`, params);
+  const statusCounts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
+  for (const row of counts.rows) statusCounts[row.status] = row.n;
+  const total = Object.values(statusCounts).reduce((a, b) => a + b, 0);
   const rows = await pool.query(
     `SELECT r.*, c.name AS customer_name, u.name AS assignee_name
      FROM requests r
@@ -151,7 +156,9 @@ router.get('/', async (req, res) => {
      ORDER BY (r.status IN ('Resolved','Closed')), r.due_at, r.id
      LIMIT ${add(q.pageSize)} OFFSET ${add((q.page - 1) * q.pageSize)}`, params);
 
-  res.json({ items: rows.rows.map(withOverdue), page: q.page, pageSize: q.pageSize, total: total.rows[0].n });
+  res.json({
+    items: rows.rows.map(withOverdue), page: q.page, pageSize: q.pageSize, total, statusCounts,
+  });
 });
 
 // get one request the user may see, or reply 404

@@ -135,7 +135,7 @@ npm test
 
 The tests use a separate database, `servicedesk_test` (created by `db:start`), so your demo
 data is not touched. Each test starts from fresh seed data with the clock fixed at
-`2026-06-01T08:00:00Z`. Last run: **51 tests, 51 passed**. See
+`2026-06-01T08:00:00Z`. Last run: **52 tests, 52 passed**. See
 [docs/testing.md](docs/testing.md) for what each test proves.
 
 ## Demo clock

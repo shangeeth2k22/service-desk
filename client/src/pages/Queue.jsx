@@ -44,6 +44,13 @@ export default function Queue({ user }) {
       <ErrorBox error={error} />
       {data && (
         <>
+          {/* counts for the current filters, from the server */}
+          <div className="counts">
+            {STATUSES.map((s) => (
+              <span key={s}><StatusBadge status={s} /> {data.statusCounts[s]}</span>
+            ))}
+            <span>Total {data.total}</span>
+          </div>
           <table>
             <thead>
               <tr><th>Reference</th><th>Title</th><th>Customer</th><th>Category</th>

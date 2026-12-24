@@ -117,6 +117,27 @@ test('queue: paging with total; earliest deadline first, finished last', async (
   assert.equal(bad.status, 400);
 });
 
+test('queue: status counts match the current filters', async () => {
+  const counts = async (url, who = t.coord) => {
+    const res = await api.get(url).set('Authorization', who);
+    const sum = Object.values(res.body.statusCounts).reduce((a, b) => a + b, 0);
+    assert.equal(sum, res.body.total, `counts add up to total for ${url}`);
+    return res.body.statusCounts;
+  };
+  assert.deepEqual(await counts('/requests?pageSize=1'),
+    { New: 1, Triaged: 1, Assigned: 1, Resolved: 0, Closed: 1 });
+  assert.deepEqual(await counts('/requests?overdue=true'),
+    { New: 0, Triaged: 0, Assigned: 1, Resolved: 0, Closed: 0 });
+  assert.deepEqual(await counts('/requests?search=lotus'),
+    { New: 1, Triaged: 1, Assigned: 0, Resolved: 0, Closed: 0 });
+  assert.deepEqual(await counts('/requests?priority=normal'),
+    { New: 0, Triaged: 1, Assigned: 0, Resolved: 0, Closed: 1 });
+  assert.deepEqual(await counts('/requests?status=Closed'),
+    { New: 0, Triaged: 0, Assigned: 0, Resolved: 0, Closed: 1 });
+  assert.deepEqual(await counts('/requests', t.tech1),
+    { New: 0, Triaged: 0, Assigned: 1, Resolved: 0, Closed: 0 });
+});
+
 test('queue: a technician sees only their own requests', async () => {
   const kamal = await api.get('/requests').set('Authorization', t.tech1);
   assert.deepEqual(kamal.body.items.map((r) => r.title), ['Network down']);
