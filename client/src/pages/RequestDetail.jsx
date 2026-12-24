@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import {
-  CATEGORIES, ErrorBox, OverdueBadge, PRIORITIES, Select, StatusBadge, formatTime,
+  CATEGORIES, ErrorBox, OverdueBadge, PRIORITIES, Select, StatusBadge, formatDuration, formatTime,
 } from '../ui.jsx';
 
 export default function RequestDetail({ id, user }) {
@@ -50,7 +50,17 @@ export default function RequestDetail({ id, user }) {
             <dt>Technician</dt><dd>{r.assignee_name || '-'}</dd>
             <dt>Created</dt><dd>{formatTime(r.created_at)}</dd>
             <dt>Due</dt><dd>{formatTime(r.due_at)}</dd>
+            {r.resolved_at && (
+              <>
+                <dt>Resolved</dt>
+                <dd>
+                  {formatTime(r.resolved_at)} (resolution time {formatDuration(r.created_at, r.resolved_at)},{' '}
+                  {new Date(r.resolved_at) <= new Date(r.due_at) ? 'within SLA' : 'after the due time'})
+                </dd>
+              </>
+            )}
             {r.resolution_notes && <><dt>Resolution</dt><dd>{r.resolution_notes}</dd></>}
+            {r.closed_at && <><dt>Closed</dt><dd>{formatTime(r.closed_at)}</dd></>}
             <dt>Version</dt><dd>{r.version}</dd>
           </dl>
         </div>
