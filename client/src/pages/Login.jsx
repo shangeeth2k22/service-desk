@@ -28,7 +28,7 @@ export default function Login({ onLogin }) {
       <label>Password <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
       <ErrorBox error={error} />
       <button disabled={busy}>Log in</button>
-      <p className="hint">Demo users: intake, coord, tech1, tech2 (password in the README)</p>
+      <p className="hint">Demo users: intake, coord, tech1, tech2, tech3 (password in the README)</p>
     </form>
   );
 }

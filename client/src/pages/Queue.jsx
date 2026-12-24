@@ -76,7 +76,7 @@ export default function Queue({ user }) {
           </table>
           <div className="pager">
             <button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span>Page {page} of {pages} ({data.total} requests)</span>
+            <span>Page {page} of {pages} ({data.total} {data.total === 1 ? 'request' : 'requests'})</span>
             <button disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
           </div>
         </>

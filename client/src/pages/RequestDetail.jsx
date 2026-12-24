@@ -163,18 +163,30 @@ function AssignForm({ request, changeStatus, reassign = false }) {
 function CorrectForm({ request: r, run }) {
   const [form, setForm] = useState({
     title: r.title, description: r.description, category: r.category, priority: r.priority,
+    locationId: r.location_id,
   });
+  // only this customer's locations can be chosen
+  const [locations, setLocations] = useState([]);
+  useEffect(() => {
+    api(`/customers/${r.customer_id}`).then((c) => setLocations(c.locations)).catch(() => {});
+  }, [r.customer_id]);
   const set = (key) => (value) => setForm({ ...form, [key]: value });
   return (
     <form className="stack" onSubmit={(e) => {
       e.preventDefault();
-      run(`/requests/${r.id}`, 'PATCH', { version: r.version, ...form });
+      run(`/requests/${r.id}`, 'PATCH', { version: r.version, ...form, locationId: Number(form.locationId) });
     }}>
       <h4>Correct details</h4>
-      <input value={form.title} onChange={(e) => set('title')(e.target.value)} />
-      <textarea value={form.description} onChange={(e) => set('description')(e.target.value)} />
-      <Select value={form.category} onChange={set('category')} options={CATEGORIES} />
-      <Select value={form.priority} onChange={set('priority')} options={PRIORITIES} />
+      <label>Title <input value={form.title} onChange={(e) => set('title')(e.target.value)} /></label>
+      <label>Description <textarea value={form.description} onChange={(e) => set('description')(e.target.value)} /></label>
+      <label>Service location
+        <select value={form.locationId} onChange={(e) => set('locationId')(e.target.value)}>
+          {locations.length === 0 && <option value={r.location_id}>{r.location_label}</option>}
+          {locations.map((l) => <option key={l.id} value={l.id}>{l.label}: {l.address}</option>)}
+        </select>
+      </label>
+      <label>Category <Select value={form.category} onChange={set('category')} options={CATEGORIES} /></label>
+      <label>Priority <Select value={form.priority} onChange={set('priority')} options={PRIORITIES} /></label>
       <button>Save correction</button>
     </form>
   );
