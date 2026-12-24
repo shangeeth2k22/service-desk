@@ -15,7 +15,7 @@
 ## Result
 
 Last run on Windows 11, Node 24.20.0, PostgreSQL 16.16: **53 automated tests, 53 passed,
-0 failed**, plus 12 manual browser checks: 11 passed, M12 not run yet. Full output: [test-output.txt](test-output.txt).
+0 failed**, plus 12 manual browser checks, all passed. Full output: [test-output.txt](test-output.txt).
 
 ## Standard preconditions
 
@@ -122,7 +122,7 @@ screen showed.
 | M09 | coord, fresh seed | open request 3 (Kamal, network) and reassign | only other network technicians offered; history shows the change | only "Saman (network, plumbing)"; "reassigned from Kamal to Saman" | Pass |
 | M10 | coord, fresh seed | open the queue, then request 4 (Closed) | status counts and Location column on the queue; resolved time and resolution time on the request page | New 1, Triaged 1, Assigned 1, Resolved 0, Closed 1, total 4; locations shown; "resolution time 2 h 0 min, within SLA" and the closed time | Pass |
 | M11 | intake, fresh seed | open request 1, choose location Warehouse in Correct details, save | only this customer's locations offered; history shows names, not ids | Head office and Warehouse offered; "corrected location from "Head office" to "Warehouse"" | Pass |
-| M12 | tech1 (Kamal) logged in, fresh seed | look at the menu, then open request 3 (Assigned to Kamal) | no Customers menu; no Assign or Close button | not run yet | Not run yet |
+| M12 | tech1 (Kamal) logged in, fresh seed | look at the menu, then open request 3 (Assigned to Kamal) | no Customers menu; no Assign or Close button | menu shows only Requests (no New request or Customers); only "Network down" listed; its page has no Assign or Close button, only Add progress note and Resolve with notes | Pass |
 
 ## Requirement-to-test mapping
 
