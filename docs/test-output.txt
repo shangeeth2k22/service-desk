@@ -1,0 +1,59 @@
+
+> server@1.0.0 test
+> node --test --test-concurrency=1 "test/*.test.js"
+
+✔ login: right password gives a token and the role (1466.6285ms)
+✔ login: wrong password is 401 (70.1493ms)
+✔ auth: no token or a bad token is 401 (7.7357ms)
+✔ roles: technician cannot see customers (403) (5.2439ms)
+✔ errors: bad JSON gives the standard error shape (5.2413ms)
+✔ technicians: list with skills for logged-in users (5.7887ms)
+✔ customers: create gives a reference and a clean phone (10.267ms)
+✔ customers: invalid input is 400 with field details (6.3222ms)
+✔ customers: same phone or email warns (409), confirm saves (16.5993ms)
+✔ customers: search by name, reference, phone or email (4.4373ms)
+✔ customers: detail shows locations with contacts; unknown id is 404 (12.3649ms)
+✔ customers: add a location with its contact (6.6697ms)
+✔ customers: make inactive keeps the row; no new requests for them (18.4832ms)
+✔ create: 201 with reference, New status, due time from priority (1227.6295ms)
+✔ create: same clientRequestId and same details returns the same request (200) (928.1539ms)
+✔ create: same clientRequestId with different details is 409 (884.2559ms)
+✔ create: two identical sends at the same time make one request (1089.1984ms)
+✔ create: missing or invalid fields are 400 (978.8002ms)
+✔ create: location of another customer is 422 (904.0417ms)
+✔ create: only intake may create (403) (885.514ms)
+✔ queue: overdue flag uses the strict rule (exactly due is not overdue) (922.5044ms)
+✔ queue: overdue filter matches the flag, and changes as time passes (851.4896ms)
+✔ queue: filters by status, priority and search (941.7598ms)
+✔ queue: paging with total; earliest deadline first, finished last (936.9558ms)
+✔ queue: a technician sees only their own requests (970.0317ms)
+✔ view: detail has customer, location and history in order (854.6716ms)
+✔ view: a technician gets 404 for someone else's request (1026.5456ms)
+✔ correct: intake fixes a New request; new priority moves the due time (873.5421ms)
+✔ correct: old version is 409 and changes nothing (871.9767ms)
+✔ correct: only New or Triaged (422), only intake (403) (919.6136ms)
+✔ lifecycle: full path with the right role at each step (1071.705ms)
+✔ lifecycle: wrong role for a step is 403 (945.384ms)
+✔ lifecycle: only the assigned technician can resolve (894.352ms)
+✔ lifecycle: skipping a step or reopening is 422 (885.3995ms)
+✔ lifecycle: technician must be active and have the category skill (882.0117ms)
+✔ lifecycle: resolving needs notes (952.4715ms)
+✔ lifecycle: the database also refuses Resolved without notes (1018.5267ms)
+✔ lifecycle: resolved request is no longer overdue (992.4505ms)
+✔ concurrency: two changes with the same version, only one wins (944.55ms)
+✔ progress: assigned technician adds a note to the history (849.0453ms)
+✔ progress: others, empty notes and other statuses are refused (866.0552ms)
+✔ demo clock: coordinator moves time; others cannot (885.7274ms)
+✔ SLA: urgent 4 h, normal 24 h, low 72 h from creation (0.752ms)
+✔ overdue: before due is not overdue (0.1362ms)
+✔ overdue: exactly at due time is not overdue (0.108ms)
+✔ overdue: one millisecond after due is overdue (0.1116ms)
+✔ overdue: Resolved and Closed are never overdue (0.1395ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 47
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 30139.5213
