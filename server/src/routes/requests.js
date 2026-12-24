@@ -5,7 +5,9 @@ const { pool, tx } = require('../db');
 const { ApiError } = require('../errors');
 const { requireAuth, requireRole } = require('../auth');
 const { now } = require('../clock');
-const { CATEGORIES, PRIORITIES, STATUSES, dueAt, isOverdue } = require('../rules');
+const {
+  CATEGORIES, PRIORITIES, STATUSES, NEXT_STATUS, dueAt, isOverdue,
+} = require('../rules');
 
 const router = express.Router();
 router.use(requireAuth);   // every request route needs login
@@ -238,6 +240,95 @@ router.patch('/:id', requireRole('intake'), async (req, res) => {
   });
 
   res.json(withOverdue(updated));
+});
+
+const statusSchema = z.object({
+  version: z.number().int(),
+  status: z.enum(['Triaged', 'Assigned', 'Resolved', 'Closed']),
+  assigneeId: id.optional(),
+  notes: z.string().trim().max(5000).optional(),
+});
+
+// who may move a request INTO each status
+const STATUS_ROLE = {
+  Triaged: 'intake', Assigned: 'coordinator', Resolved: 'technician', Closed: 'coordinator',
+};
+
+router.patch('/:id/status', async (req, res) => {
+  const data = statusSchema.parse(req.body || {});
+  if (req.user.role !== STATUS_ROLE[data.status]) {
+    throw new ApiError(403, 'FORBIDDEN',
+      `Only ${STATUS_ROLE[data.status]} can move a request to ${data.status}`);
+  }
+
+  const updated = await tx(async (client) => {
+    // a technician only finds their own job, so only the assignee can resolve
+    const request = await loadRequest(client, req.params.id, req.user, true);
+    checkVersion(request, data.version);
+    if (NEXT_STATUS[request.status] !== data.status) {
+      throw new ApiError(422, 'INVALID_TRANSITION',
+        `A ${request.status} request cannot move to ${data.status}`);
+    }
+
+    const sets = ['status = $2'];
+    const values = [request.id, data.status];
+    const set = (column, value) => { values.push(value); sets.push(`${column} = $${values.length}`); };
+    const event = { type: 'status_changed', from: request.status, to: data.status };
+
+    if (data.status === 'Assigned') {
+      if (!data.assigneeId) {
+        throw new ApiError(422, 'ASSIGNEE_REQUIRED', 'Choose a technician');
+      }
+      // eligible = active technician with the skill for this category
+      const tech = await client.query(
+        `SELECT id FROM users WHERE id = $1 AND role = 'technician' AND active
+           AND $2 = ANY(skills)`, [data.assigneeId, request.category]);
+      if (!tech.rows[0]) {
+        throw new ApiError(422, 'TECHNICIAN_NOT_ELIGIBLE',
+          `This technician is not active or has no ${request.category} skill`);
+      }
+      set('assignee_id', data.assigneeId);
+      event.details = { from: request.assignee_id, to: data.assigneeId };
+    }
+    if (data.status === 'Resolved') {
+      if (!data.notes) {
+        throw new ApiError(422, 'NOTES_REQUIRED', 'Resolution notes are required');
+      }
+      set('resolution_notes', data.notes);
+      set('resolved_at', now());
+      event.note = data.notes;
+    }
+    if (data.status === 'Closed') set('closed_at', now());
+
+    const result = await client.query(
+      `UPDATE requests SET ${sets.join(', ')}, version = version + 1
+       WHERE id = $1 RETURNING *`, values);
+    await addEvent(client, request.id, req.user.id, event);
+    return result.rows[0];
+  });
+
+  res.json(withOverdue(updated));
+});
+
+const progressSchema = z.object({
+  note: z.string().trim().min(1).max(2000),
+});
+
+// the assigned technician writes what they did so far
+router.post('/:id/progress', requireRole('technician'), async (req, res) => {
+  const { note } = progressSchema.parse(req.body || {});
+  const event = await tx(async (client) => {
+    const request = await loadRequest(client, req.params.id, req.user, true);
+    if (request.status !== 'Assigned') {
+      throw new ApiError(422, 'INVALID_STATE', 'Progress notes can only be added while Assigned');
+    }
+    const result = await client.query(
+      `INSERT INTO request_events (request_id, actor_id, type, note, created_at)
+       VALUES ($1, $2, 'progress_note', $3, $4) RETURNING *`,
+      [request.id, req.user.id, note, now()]);
+    return result.rows[0];
+  });
+  res.status(201).json(event);
 });
 
 module.exports = router;
